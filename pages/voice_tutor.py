@@ -1,6 +1,7 @@
 """Personalized AI Voice Tutor — Phase 3 (Gemini tutor + optional RAG + TTS + STT)."""
 
 import hashlib
+import inspect
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -439,21 +440,44 @@ if active_prompt:
     st.rerun()
 
 # Minimal keyboard listener: pressing Enter stops an active recording only.
-# Note: relies on Streamlit's internal st.audio_input button attributes (aria-label / data-testid),
+# Uses st.html(..., unsafe_allow_javascript=True) when available (Streamlit 1.52+)
+# so it runs in the app's own document without a cross-origin iframe on Streamlit Cloud.
+# Note: relies on Streamlit's internal st.audio_input attributes (data-testid / aria-label),
 # which could change in future Streamlit versions.
 if stt_widget_supported:
-    components.html(
-        """
+    _ENTER_TO_STOP_JS = """
         <script>
         (function () {
           try {
-            const parentDoc = window.parent.document;
-            if (!parentDoc || parentDoc.__learnMateEnterToStopBound) {
+            const targetDoc =
+              typeof window.__learnMateUseParentDoc === "boolean" && window.__learnMateUseParentDoc
+                ? window.parent.document
+                : document;
+            if (!targetDoc || targetDoc.__learnMateEnterToStopBound) {
               return;
             }
-            parentDoc.__learnMateEnterToStopBound = true;
+            targetDoc.__learnMateEnterToStopBound = true;
 
-            parentDoc.addEventListener(
+            function isTypingElement(el) {
+              if (!el || typeof el.tagName !== "string") {
+                return false;
+              }
+              const tag = el.tagName.toUpperCase();
+              if (
+                tag === "TEXTAREA" ||
+                tag === "INPUT" ||
+                tag === "SELECT" ||
+                el.isContentEditable
+              ) {
+                return true;
+              }
+              return Boolean(
+                typeof el.closest === "function" &&
+                  el.closest('[data-testid="stChatInput"]')
+              );
+            }
+
+            targetDoc.addEventListener(
               "keydown",
               function (event) {
                 if (
@@ -468,23 +492,21 @@ if stt_widget_supported:
                 }
 
                 // Never intercept Enter while typing in chat input, review box, or form fields.
-                const active = parentDoc.activeElement;
-                const tag = active ? active.tagName.toUpperCase() : "";
                 if (
-                  tag === "TEXTAREA" ||
-                  tag === "INPUT" ||
-                  tag === "SELECT" ||
-                  (active && active.isContentEditable)
+                  isTypingElement(targetDoc.activeElement) ||
+                  isTypingElement(event.target)
                 ) {
                   return;
                 }
 
                 // Target Streamlit's active Stop recording button only.
-                const audioContainer = parentDoc.querySelector('[data-testid="stAudioInput"]');
-                const scope = audioContainer || parentDoc;
+                const audioContainer = targetDoc.querySelector('[data-testid="stAudioInput"]');
+                if (!audioContainer) {
+                  return;
+                }
                 const stopBtn =
-                  scope.querySelector('button[aria-label="Stop recording"]') ||
-                  scope.querySelector('button[aria-label*="Stop recording" i]');
+                  audioContainer.querySelector('button[aria-label="Stop recording"]') ||
+                  audioContainer.querySelector('button[aria-label*="Stop recording" i]');
 
                 if (!stopBtn || stopBtn.disabled) {
                   return;
@@ -497,11 +519,18 @@ if stt_widget_supported:
               true
             );
           } catch (err) {
-            // Fail silently if the browser restricts parent-document access.
+            // Fail silently if the browser restricts document access.
           }
         })();
         </script>
-        """,
-        height=0,
-        width=0,
-    )
+    """
+
+    if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+        st.html(_ENTER_TO_STOP_JS, unsafe_allow_javascript=True)
+    else:
+        # Fallback for Streamlit versions older than 1.52.0 (works when iframe is same-origin).
+        components.html(
+            "<script>window.__learnMateUseParentDoc = true;</script>" + _ENTER_TO_STOP_JS,
+            height=0,
+            width=0,
+        )
