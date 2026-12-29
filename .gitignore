@@ -1,0 +1,41 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environment variables & API secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+*credentials*.json
+*secret*
+
+# Uploaded personal study materials (keep folder via .gitkeep)
+data/uploads/*
+!data/uploads/.gitkeep
+data/materials_metadata.json
+data/rag_index/
+
+# Build, packaging & test artifacts
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

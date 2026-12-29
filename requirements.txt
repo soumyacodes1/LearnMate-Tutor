@@ -1,0 +1,20 @@
+# Core UI framework (uses st.navigation, st.Page, and st.audio_input)
+streamlit>=1.40.0
+
+# Document parsing for Study Materials (TXT and MD use built-in Python)
+pypdf>=4.0.0
+python-docx>=1.1.0
+python-pptx>=0.6.23
+
+# AI & RAG for Ask My Notes (Gemini API + .env secret loading)
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+
+# Text-to-Speech (TTS) for Personalized Voice Tutor
+edge-tts>=6.1.12
+
+# Speech-to-Text (STT) uses built-in st.audio_input + existing google-genai SDK
+
+# Planned for future milestones (do not install yet):
+# - OCR for scanned PDFs
+# - Database / vector storage
