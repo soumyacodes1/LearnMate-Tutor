@@ -42,10 +42,37 @@ def load_env_variables() -> None:
         load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 
-def get_gemini_api_key() -> str:
-    """Return GEMINI_API_KEY from environment variables without exposing it."""
+def _get_secret_value(key: str) -> str:
+    """Safely read a config value from Streamlit secrets when available."""
+    try:
+        import streamlit as st
+
+        value = st.secrets.get(key)
+        if value is not None:
+            return str(value).strip()
+    except Exception:
+        # No secrets.toml locally, or running outside a Streamlit runtime.
+        return ""
+    return ""
+
+
+def _get_config_value(key: str, default: str = "") -> str:
+    """Read a setting from st.secrets first, then local .env/environment variables."""
+    secret_value = _get_secret_value(key)
+    if secret_value:
+        return secret_value
+
     load_env_variables()
-    return os.getenv("GEMINI_API_KEY", "").strip()
+    env_value = os.getenv(key, "").strip()
+    if env_value:
+        return env_value
+
+    return default
+
+
+def get_gemini_api_key() -> str:
+    """Return GEMINI_API_KEY from st.secrets or environment variables without exposing it."""
+    return _get_config_value("GEMINI_API_KEY")
 
 
 def is_api_key_configured() -> bool:
@@ -55,15 +82,13 @@ def is_api_key_configured() -> bool:
 
 def get_gemini_model() -> str:
     """Return the configured Gemini Flash generation model name."""
-    load_env_variables()
-    return os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    return _get_config_value("GEMINI_MODEL", DEFAULT_GEMINI_MODEL) or DEFAULT_GEMINI_MODEL
 
 
 def get_embedding_model() -> str:
     """Return the configured Gemini embedding model name."""
-    load_env_variables()
     return (
-        os.getenv("GEMINI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL).strip()
+        _get_config_value("GEMINI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)
         or DEFAULT_EMBEDDING_MODEL
     )
 
@@ -73,8 +98,8 @@ def get_genai_client():
     api_key = get_gemini_api_key()
     if not api_key:
         raise ValueError(
-            "GEMINI_API_KEY is not set. Copy `.env.example` to `.env`, add your "
-            "Gemini API key, and restart LearnMate."
+            "GEMINI_API_KEY is not set. Add it to Streamlit secrets (for cloud deployment) "
+            "or to your local `.env` file (copied from `.env.example`), then restart LearnMate."
         )
 
     try:
