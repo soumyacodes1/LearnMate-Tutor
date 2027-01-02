@@ -26,6 +26,10 @@ data/uploads/*
 data/materials_metadata.json
 data/rag_index/
 
+# Uploaded previous-year question papers (separate from study materials)
+data/pyqs/
+data/pyq_metadata.json
+
 # Build, packaging & test artifacts
 build/
 dist/

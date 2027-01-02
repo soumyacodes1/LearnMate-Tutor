@@ -105,6 +105,14 @@ def init_session_state() -> None:
         "revision_flashcard_count": 8,
         "revision_question_count": 6,
         "practiced_pyqs": [],
+        "pyq_pending_drafts": [],
+        "pyq_analysis_cache": {},
+        "pyq_answers_cache": {},
+        "pyq_confirm_delete_id": None,
+        "pyq_notice": None,
+        "pyq_answer_material_id": None,
+        "pyq_language": TUTOR_LANGUAGES[0],
+        "pyq_subject_filter": "All",
     }
 
     for key, value in defaults.items():
