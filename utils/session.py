@@ -83,6 +83,14 @@ def init_session_state() -> None:
         "reviewed_topics": [],
         "flashcard_index": 0,
         "flashcard_show_answer": False,
+        "revision_material_id": None,
+        "revision_last_material_id": None,
+        "revision_language": TUTOR_LANGUAGES[0],
+        "revision_cache": {},
+        "revision_flashcard_index": 0,
+        "revision_flashcard_show_answer": False,
+        "revision_flashcard_count": 8,
+        "revision_question_count": 6,
         "practiced_pyqs": [],
     }
 
